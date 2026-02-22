@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spain Macroeconomic Time Machine (2014-2024)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --accent-up: #10b981;
+            --accent-down: #ef4444;
+            --accent-flat: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            text-align: center;
+            padding: 2rem 0 1rem;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(90deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 20px rgba(96, 165, 250, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 450px;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        select {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--primary);
+            color: white;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .score-board {
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .score {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 0;
+            line-height: 1;
+        }
+
+        .current-year {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #c084fc;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .prediction-box {
+            text-align: center;
+        }
+
+        .prediction-box h3 {
+            margin-top: 0;
+            color: var(--text-muted);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: space-between;
+        }
+
+        button {
+            flex: 1;
+            padding: 1rem 0.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); }
+        button:active { transform: translateY(0); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-up { background: var(--accent-up); }
+        .btn-flat { background: var(--accent-flat); }
+        .btn-down { background: var(--accent-down); }
+        .btn-reset { background: var(--primary); width: 100%; margin-top: 1rem; }
+
+        .feedback {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feedback.show { opacity: 1; }
+        .success { color: var(--accent-up); border: 1px solid var(--accent-up); }
+        .error { color: var(--accent-down); border: 1px solid var(--accent-down); }
+        
+        .edu-context {
+            margin-top: 1rem;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            text-align: left;
+            line-height: 1.5;
+            background: rgba(255,255,255,0.05);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #c084fc;
+            display: none;
+        }
+
+        .edu-context.show { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            .game-container { grid-template-columns: 1fr; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Spain Macro Time Machine</h1>
+    <div class="subtitle">Can you predict the economic trends of the last decade?</div>
+</header>
+
+<div class="game-container">
+    <div class="panel">
+        <div class="current-year" id="yearDisplay">Year: 2014</div>
+        <div class="chart-container">
+            <canvas id="gameChart"></canvas>
+        </div>
+        <div class="edu-context" id="eduContext"></div>
+    </div>
+
+    <div class="controls">
+        <div class="panel">
+            <select id="indicatorSelect">
+                <!-- Options populated by JS -->
+            </select>
+        </div>
+
+        <div class="panel score-board">
+            <h3 style="margin-top:0; color: var(--text-muted);">Your Score</h3>
+            <div class="score" id="scoreDisplay">0</div>
+            <div style="margin-top: 0.5rem; color: var(--text-muted);">Points</div>
+        </div>
+
+        <div class="panel prediction-box">
+            <h3>Predict Next Year's Trend</h3>
+            <div class="buttons">
+                <button class="btn-up" id="btnUp">Up &uarr;</button>
+                <button class="btn-flat" id="btnFlat">Flat &rarr;</button>
+                <button class="btn-down" id="btnDown">Down &darr;</button>
+            </div>
+            <div class="feedback" id="feedbackBox"></div>
+            <button class="btn-reset" id="btnReset">Restart Game</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const macroData = {
+    "GDP Growth (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            1.52048593647231,
+            4.06086672473866,
+            2.91515598595787,
+            2.89604207865007,
+            2.39541124478878,
+            1.96117850841711,
+            -10.9400706350371,
+            6.68314420473001,
+            6.37031712129601,
+            2.46085796805582,
+            3.45525405630191
+        ]
+    },
+    "GDP per capita growth (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            1.83396646193863,
+            4.14701193619516,
+            2.83577124069477,
+            2.64617061107108,
+            1.93406292039191,
+            1.23303741249605,
+            -11.3931290455953,
+            6.49336738803039,
+            5.60841068844668,
+            1.26057958891062,
+            2.40413218623925
+        ]
+    },
+    "Gross capital formation (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            18.1481477916625,
+            19.3734408230247,
+            19.0611122143393,
+            19.5656670290524,
+            20.7061758213476,
+            20.9088226144802,
+            20.6266482703898,
+            21.8740337716536,
+            22.6896137188078,
+            21.1209265029601,
+            21.1732200987249
+        ]
+    },
+    "Unemployment Rate (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            24.441,
+            22.057,
+            19.635,
+            17.224,
+            15.255,
+            14.104,
+            15.532,
+            14.914,
+            13.033,
+            12.179,
+            11.4
+        ]
+    },
+    "Labor force participation rate (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            58.733,
+            58.623,
+            58.325,
+            58.047,
+            57.634,
+            57.626,
+            56.401,
+            57.272,
+            57.571,
+            57.588,
+            57.843
+        ]
+    },
+    "Employment to population ratio (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            44.378,
+            45.693,
+            46.873,
+            48.049,
+            48.842,
+            49.499,
+            47.641,
+            48.73,
+            50.068,
+            50.574,
+            51.249
+        ]
+    },
+    "Population ages 65 and above (% of total)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            18.2556448430349,
+            18.5417546078088,
+            18.7673388766097,
+            18.9928200430073,
+            19.2023408408683,
+            19.3818276285973,
+            19.5596160856506,
+            19.8133822943511,
+            20.1879992491906,
+            20.6537075238774,
+            21.1454438932121
+        ]
+    },
+    "Net migration": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            -97870,
+            -1979,
+            106474,
+            201135,
+            337467,
+            464783,
+            236854,
+            144385,
+            299779,
+            119099,
+            111674
+        ]
+    },
+    "Inflation, consumer prices (%)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            -0.151114837527235,
+            -0.500365709903242,
+            -0.202598000426452,
+            1.95607633363963,
+            1.6749813686379,
+            0.699518994458739,
+            -0.322753017299739,
+            3.0931351197642,
+            8.39057634118627,
+            3.53236133492433,
+            2.77417826534772
+        ]
+    },
+    "Real interest rate (%)": {
+        "years": [],
+        "values": []
+    },
+    "Central government debt, total (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023"
+        ],
+        "values": [
+            104.927837458817,
+            104.513601542435,
+            105.968136997792,
+            106.577780541254,
+            107.203121896334,
+            111.293101275415,
+            138.955245507052,
+            132.546759057657,
+            109.040623157974,
+            107.300287362269
+        ]
+    },
+    "Expense (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023"
+        ],
+        "values": [
+            34.5306651240821,
+            32.6560648764801,
+            32.4323867041507,
+            31.3619207811122,
+            31.7256136391383,
+            32.1149229088067,
+            40.3694073931071,
+            38.3621185067432,
+            35.3378206987178,
+            34.0441499010857
+        ]
+    },
+    "Tax revenue (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023"
+        ],
+        "values": [
+            1.40482352839264e-08,
+            1.40820816990338e-08,
+            1.36838393292056e-08,
+            1.36257034043746e-08,
+            1.41254961741386e-08,
+            1.36580229877723e-08,
+            1.34462555370373e-08,
+            1.48775287865224e-08,
+            1.5471017099813e-08,
+            1.49983875932141e-08
+        ]
+    },
+    "General government final consumption (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023"
+        ],
+        "values": [
+            19.5517778062253,
+            19.3555953756375,
+            18.9554100877408,
+            18.5432948383965,
+            18.5844642639135,
+            18.7386237646665,
+            21.8157054375876,
+            21.0051364901244,
+            19.9317083168891,
+            19.470863508931
+        ]
+    },
+    "Current account balance (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            1.73595007328569,
+            2.03697429462383,
+            3.15808866042231,
+            2.82857699785742,
+            1.86142647160726,
+            2.11978917805626,
+            0.819280213926566,
+            0.765004613238448,
+            0.379418337465124,
+            2.73246084042226,
+            3.18327391138732
+        ]
+    },
+    "Foreign direct investment, net inflows (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            2.31642230011085,
+            1.97131692755332,
+            3.61722479660389,
+            2.54039212306223,
+            4.46748509754483,
+            2.16052375036307,
+            2.92165980781023,
+            4.42272902452136,
+            4.65609043363165,
+            2.89981565316893,
+            2.47896679493344
+        ]
+    },
+    "Exports of goods and services (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            33.2193399291014,
+            33.2986849561039,
+            33.5770329849408,
+            34.9003952055684,
+            34.874813986254,
+            34.6755629292261,
+            30.4810248544563,
+            33.7570843255301,
+            39.6716824276836,
+            37.8166476493913,
+            37.0558792721708
+        ]
+    },
+    "Imports of goods and services (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            30.1799222098486,
+            30.2833562687193,
+            29.6116448657886,
+            31.2670509322886,
+            32.1345964120382,
+            31.6906621148431,
+            28.9651031602513,
+            32.7675046176609,
+            38.7940514426218,
+            33.9809889561819,
+            32.8943819660923
+        ]
+    },
+    "Real effective exchange rate index (2010=100)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            99.2500659614221,
+            93.8705562937222,
+            94.6663657967696,
+            95.9646319907607,
+            97.8561169393336,
+            95.9403855845322,
+            96.3647977285651,
+            97.2831244851677,
+            96.2872165654179,
+            96.6661560322626,
+            97.2608540226046
+        ]
+    },
+    "Domestic credit to private sector (% of GDP)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            129.358996447371,
+            118.216890256018,
+            110.901834158974,
+            105.15698823272,
+            98.8298869234399,
+            94.4116262931619,
+            107.572523897153,
+            98.4256244971566,
+            88.1124065404768,
+            78.3496832939301,
+            74.2192017963659
+        ]
+    },
+    "High-technology exports (% of manufactured exports)": {
+        "years": [
+            "2014",
+            "2015",
+            "2016",
+            "2017",
+            "2018",
+            "2019",
+            "2020",
+            "2021",
+            "2022",
+            "2023",
+            "2024"
+        ],
+        "values": [
+            6.91215361464722,
+            6.88833506484239,
+            7.80248141094868,
+            6.99949013494316,
+            6.76693548745416,
+            6.84640091103014,
+            7.76842135531122,
+            9.39320382214351,
+            12.5837187911388,
+            9.56253561613111,
+            9.28447661569937
+        ]
+    }
+};
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+
+        animation: {
+            x: {
+                type: 'number',
+                easing: 'linear',
+                duration: 1500,
+                from: NaN, // the point is initially skipped
+                delay(ctx) {
+                    if (ctx.type !== 'data' || ctx.xStarted) {
+                        return 0;
+                    }
+                    ctx.xStarted = true;
+                    return ctx.index * 150;
+                }
+            },
+            y: {
+                type: 'number',
+                easing: 'easeOutQuart',
+                duration: 1500,
+                from: (ctx) => {
+                    return ctx.chart.scales.y.getPixelForValue(0);
+                },
+                delay(ctx) {
+                    if (ctx.type !== 'data' || ctx.yStarted) {
+                        return 0;
+                    }
+                    ctx.yStarted = true;
+                    return ctx.index * 150;
+                }
+            }
+        },
+
+        scales: { y: { beginAtZero: false } }
+    };
+    
+    // Historical contexts for major events
+    const historicalContext = {
+        '2020': "The COVID-19 pandemic caused severe lockdowns. Tourism collapsed, drastically shrinking GDP and spiking debt.",
+        '2021': "Post-COVID recovery begins. Aggressive vaccination campaigns and reopening lead to a strong mechanical rebound in GDP.",
+        '2022': "The outbreak of war in Ukraine caused a severe energy crisis. Inflation spiked rapidly across Europe.",
+        '2023': "ECB rate hikes began cooling inflation. Spain's labor market remained resilient due to strong immigration.",
+        '2024': "Tourism reached record highs. Spain significantly outperformed northern European peers in economic growth."
+    };
+
+    let chartInstance = null;
+    let currentIndicator = '';
+    let currentStep = 0; // Index of the array (0 = 2014, 1 = 2015 etc.)
+    let score = 0;
+
+    const UI = {
+        select: document.getElementById('indicatorSelect'),
+        yearDisplay: document.getElementById('yearDisplay'),
+        scoreDisplay: document.getElementById('scoreDisplay'),
+        btnUp: document.getElementById('btnUp'),
+        btnFlat: document.getElementById('btnFlat'),
+        btnDown: document.getElementById('btnDown'),
+        btnReset: document.getElementById('btnReset'),
+        feedbackBox: document.getElementById('feedbackBox'),
+        eduContext: document.getElementById('eduContext')
+    };
+
+    // Populate Select
+    for (const key in macroData) {
+        if (macroData[key].years.length > 5) { // Only valid indicators
+            const option = document.createElement('option');
+            option.value = key;
+            option.textContent = key;
+            UI.select.appendChild(option);
+        }
+    }
+    currentIndicator = UI.select.value;
+
+    function initChart() {
+        const ctx = document.getElementById('gameChart').getContext('2d');
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = "'Outfit', sans-serif";
+
+        if (chartInstance) chartInstance.destroy();
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: macroData[currentIndicator].years.slice(0, 1),
+                datasets: [{
+                    label: currentIndicator,
+                    data: macroData[currentIndicator].values.slice(0, 1),
+                    borderColor: '#60a5fa',
+                    backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#c084fc',
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { 
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        // Fix Y scale across the whole dataset so it doesn't jump
+                        min: Math.min(...macroData[currentIndicator].values) * 0.9,
+                        max: Math.max(...macroData[currentIndicator].values) * 1.1
+                    },
+                    x: {
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    }
+                },
+                animation: {
+                    duration: 800,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    }
+
+    function resetGame() {
+        currentIndicator = UI.select.value;
+        currentStep = 0;
+        score = 0;
+        updateUI();
+        initChart();
+        UI.feedbackBox.className = 'feedback';
+        UI.eduContext.className = 'edu-context';
+        enableButtons();
+    }
+
+    function updateUI() {
+        UI.scoreDisplay.textContent = score;
+        const yearsArray = macroData[currentIndicator].years;
+        if (currentStep < yearsArray.length) {
+            UI.yearDisplay.textContent = `Year: ${yearsArray[currentStep]}`;
+            // If it's the last year, disable prediction
+            if (currentStep === yearsArray.length - 1) {
+                disableButtons();
+                showFeedback(`Game Over for this indicator! Score: ${score}`, 'success');
+            }
+        }
+    }
+
+    function disableButtons() {
+        UI.btnUp.disabled = true;
+        UI.btnDown.disabled = true;
+        UI.btnFlat.disabled = true;
+    }
+
+    function enableButtons() {
+        UI.btnUp.disabled = false;
+        UI.btnDown.disabled = false;
+        UI.btnFlat.disabled = false;
+    }
+
+    function showFeedback(msg, type) {
+        UI.feedbackBox.textContent = msg;
+        UI.feedbackBox.className = `feedback show ${type}`;
+        setTimeout(() => { if(currentStep < macroData[currentIndicator].years.length - 1) UI.feedbackBox.className = 'feedback'; }, 2000);
+    }
+
+    function checkPrediction(predictedDirection) {
+        const values = macroData[currentIndicator].values;
+        const years = macroData[currentIndicator].years;
+        
+        if (currentStep >= values.length - 1) return;
+
+        const currentValue = values[currentStep];
+        const nextValue = values[currentStep + 1];
+        const nextYear = years[currentStep + 1];
+        
+        // Calculate actual direction (allowing a 0.5% margin for "flat")
+        let actualDirection = 'up';
+        const percentChange = ((nextValue - currentValue) / Math.abs(currentValue)) * 100;
+        
+        if (percentChange < -0.5) actualDirection = 'down';
+        else if (Math.abs(percentChange) <= 0.5) actualDirection = 'flat';
+
+        // Check if correct
+        if (predictedDirection === actualDirection) {
+            score += 100;
+            showFeedback('Correct! +100 PTS', 'success');
+        } else {
+            score = Math.max(0, score - 50);
+            showFeedback(`Wrong! It went ${actualDirection.toUpperCase()}`, 'error');
+        }
+
+        // Advance Game state
+        currentStep++;
+        
+        // Update Chart
+        chartInstance.data.labels.push(years[currentStep]);
+        chartInstance.data.datasets[0].data.push(nextValue);
+        chartInstance.update();
+
+        // Show Educational Context if available
+        if (historicalContext[nextYear]) {
+            UI.eduContext.textContent = historicalContext[nextYear];
+            UI.eduContext.className = 'edu-context show';
+        } else {
+            UI.eduContext.className = 'edu-context';
+        }
+
+        updateUI();
+    }
+
+    // Event Listeners
+    UI.select.addEventListener('change', resetGame);
+    UI.btnReset.addEventListener('click', resetGame);
+    
+    UI.btnUp.addEventListener('click', () => checkPrediction('up'));
+    UI.btnDown.addEventListener('click', () => checkPrediction('down'));
+    UI.btnFlat.addEventListener('click', () => checkPrediction('flat'));
+
+    // Initialize
+    resetGame();
+
+</script>
+
+</body>
+</html>
